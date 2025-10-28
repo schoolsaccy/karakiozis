@@ -1,14 +1,53 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>MP3 Player</title>
+<meta charset="UTF-8">
+<title>Synchronized Audio</title>
 </head>
 <body>
-  <h2>Playing your MP3</h2>
-  <audio autoplay controls>
-    <source src="karakiozis.mp3" type="audio/mpeg">
-    Your browser does not support the audio element.
-  </audio>
+<h2>Audio will play synchronized every 3 minutes</h2>
+<audio id="audio" src="karakiozis.mp3"></audio>
+
+<script>
+// Function to get current UTC time from API
+async function getServerTime() {
+    try {
+        const res = await fetch('https://worldtimeapi.org/api/ip');
+        const data = await res.json();
+        return new Date(data.utc_datetime);
+    } catch(e) {
+        console.error('Time API error, using local time', e);
+        return new Date(); // fallback to local time
+    }
+}
+
+// Function to calculate delay until next 3-min mark
+function getNext3MinDelay(date) {
+    let minutes = date.getUTCMinutes();
+    let seconds = date.getUTCSeconds();
+    let next = Math.ceil(minutes / 3) * 3; // next multiple of 3
+    let delayMinutes = next - minutes;
+    let delaySeconds = (delayMinutes * 60) - seconds;
+    return delaySeconds * 1000; // milliseconds
+}
+
+async function scheduleAudio() {
+    const audio = document.getElementById('audio');
+    const now = await getServerTime();
+    const delay = getNext3MinDelay(now);
+    console.log('Will play in', delay/1000, 'seconds');
+    
+    setTimeout(() => {
+        audio.play().catch(() => console.log('Autoplay blocked'));
+        // Repeat every 3 minutes
+        setInterval(() => {
+            audio.currentTime = 0;
+            audio.play().catch(() => console.log('Autoplay blocked'));
+        }, 3*60*1000);
+    }, delay);
+}
+
+scheduleAudio();
+</script>
 </body>
 </html>
